@@ -1770,6 +1770,110 @@ window.addEventListener('scroll', () => {
   });
 })();
 </script>
+<!-- ═══════════════════════════════════════════════════════════════
+     GHL CHAT WIDGET — FLOATING CORNER OVERRIDE
+     The widget is configured as "embedded" in GoHighLevel, so it renders
+     inline at the bottom of the page. This keeps the same widget but makes
+     it behave like a standard floating chat widget: a bubble pinned to the
+     bottom-right corner that follows the user while scrolling and toggles
+     the chat panel. If the widget is ever switched to "floating" in GHL,
+     this override never activates and the native bubble is used instead.
+════════════════════════════════════════════════════════════════ -->
 <script src="https://widgets.leadconnectorhq.com/loader.js" data-resources-url="https://widgets.leadconnectorhq.com/chat-widget/loader.js" data-widget-id="6a98301107a2e8b0274da782"></script>
+<style>
+chat-widget.ghl-floating-fixed{
+  position:fixed !important;
+  right:20px !important;
+  bottom:88px !important;
+  top:auto !important;
+  left:auto !important;
+  width:auto !important;
+  max-width:min(620px,calc(100vw - 40px)) !important;
+  max-height:calc(100vh - 116px) !important;
+  overflow:hidden;
+  z-index:2147483000 !important;
+  border-radius:8px;
+  box-shadow:0 16px 48px rgba(0,0,0,0.45);
+  display:none !important;
+}
+html.ghl-chat-open chat-widget.ghl-floating-fixed{display:block !important}
+#ghlChatBubble{
+  position:fixed;
+  right:20px;
+  bottom:20px;
+  width:58px;
+  height:58px;
+  border-radius:50%;
+  background:#155EEF;
+  border:none;
+  padding:0;
+  cursor:pointer;
+  z-index:2147483001;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  box-shadow:0 8px 24px rgba(21,94,239,0.45);
+  transition:transform .2s,box-shadow .2s;
+}
+#ghlChatBubble.show{display:flex}
+#ghlChatBubble:hover{transform:translateY(-2px);box-shadow:0 12px 32px rgba(21,94,239,0.55)}
+#ghlChatBubble svg{width:26px;height:26px;fill:#fff;pointer-events:none}
+@media (max-width:520px){
+  chat-widget.ghl-floating-fixed{
+    right:10px !important;
+    bottom:84px !important;
+    max-width:calc(100vw - 20px) !important;
+    max-height:calc(100vh - 104px) !important;
+  }
+  #ghlChatBubble{right:14px;bottom:16px}
+}
+</style>
+<script>
+(function(){
+  var FIXED = 'ghl-floating-fixed';
+  var OPEN = 'ghl-chat-open';
+  var CHAT_SVG = '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M12 3C6.98 3 3 6.36 3 10.5c0 2.34 1.26 4.42 3.22 5.8-.14 1.2-.64 2.4-1.5 3.6 1.9-.34 3.52-1.2 4.86-2.6.76.14 1.56.22 2.42.22 5.02 0 9-3.36 9-7.5S17.02 3 12 3z"/></svg>';
+  var X_SVG = '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M6.2 5L5 6.2 10.8 12 5 17.8 6.2 19 12 13.2 17.8 19 19 17.8 13.2 12 19 6.2 17.8 5 12 10.8 6.2 5z"/></svg>';
+
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.id = 'ghlChatBubble';
+  btn.setAttribute('aria-label', 'Open chat');
+  btn.innerHTML = CHAT_SVG;
+  document.body.appendChild(btn);
+
+  var open = false;
+  function setOpen(v){
+    open = v;
+    document.documentElement.classList.toggle(OPEN, open);
+    btn.innerHTML = open ? X_SVG : CHAT_SVG;
+    btn.setAttribute('aria-label', open ? 'Close chat' : 'Open chat');
+  }
+  btn.addEventListener('click', function(){ setOpen(!open); });
+
+  function activate(cw){
+    cw.classList.add(FIXED);
+    btn.classList.add('show');
+  }
+
+  /* Wait for the widget to render, then only take over if it is in
+     embedded mode. A native floating widget is left untouched. */
+  function check(){
+    var cw = document.querySelector('chat-widget');
+    if (!cw || cw.classList.contains(FIXED)) return !!cw;
+    var root = cw.shadowRoot;
+    if (!root || !root.querySelector('.lc_text-widget')) return false;
+    var embedded = root.querySelector('.lc_text-widget--box--embedded, .lc_text-widget--embedded-live-chat')
+      || root.innerHTML.indexOf('--embedded') !== -1;
+    if (embedded) activate(cw);
+    return true;
+  }
+
+  var tries = 0;
+  var iv = setInterval(function(){
+    if (check() || ++tries > 150) clearInterval(iv);
+  }, 400);
+})();
+</script>
 </body>
 </html>
